@@ -244,7 +244,7 @@ fun SaeMusicApp() {
                                                 remaining = started.optInt("remaining", remaining)
                                                 status = "در صف تولید موسیقی؛ شناسه: $taskId"
                                                 var finished = false
-                                                repeat(180) {
+                                                for (attempt in 0 until 180) {
                                                     delay(5000)
                                                     val current = withContext(Dispatchers.IO) { SaeApi.status(taskId, clientId) }
                                                     val state = current.optString("status")
@@ -254,10 +254,9 @@ fun SaeMusicApp() {
                                                         audioUrl = API_BASE + result.optString("audio_url")
                                                         status = "آهنگ آماده پخش است."
                                                         finished = true
-                                                        return@repeat
+                                                        break
                                                     }
                                                     status = "در حال تولید موسیقی... ($state)"
-                                                    if (finished) return@repeat
                                                 }
                                                 if (!finished) status = "هنوز در صف تولید است؛ بعداً دوباره وضعیت را بررسی کن."
                                             } catch (e: Exception) { status = "خطا در تولید آهنگ: ${e.message}" }
