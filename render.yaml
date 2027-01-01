@@ -8,7 +8,9 @@ services:
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
-      - key: FAL_KEY
+      - key: ACE_STEP_URL
+        sync: false
+      - key: ACE_STEP_API_KEY
         sync: false
       - key: GEMINI_API_KEY
         sync: false
