@@ -4,7 +4,7 @@ import sqlite3
 from datetime import date
 from pathlib import Path
 from typing import Literal
-from urllib.parse import urljoin
+from urllib.parse import quote, urljoin
 
 import httpx
 from fastapi import FastAPI, Header, HTTPException
@@ -183,7 +183,7 @@ async def submit_full_song(req: SongRequest, x_client_id: str | None = Header(de
             raise HTTPException(status_code=422, detail="توضیح آهنگ را وارد کنید.")
         lyrics = ""
     payload = {
-        "prompt": req.style if req.mode == "lyrics" else req.prompt,
+        "prompt": (req.style + (", male lead vocal" if req.singer == "مرد" else ", female lead vocal")) if req.mode == "lyrics" else req.prompt,
         "lyrics": lyrics,
         "thinking": True,
         "use_format": False,
@@ -293,14 +293,14 @@ async def song_audio(request_id: str, x_client_id: str | None = Header(default=N
         audio_path = item.get("file") if isinstance(item, dict) else None
         if not audio_path:
             raise HTTPException(status_code=404, detail="مسیر فایل صوتی در پاسخ موتور وجود ندارد.")
-        audio_url = audio_path if audio_path.startswith("http") else urljoin(ACE_STEP_URL + "/", audio_path.lstrip("/"))
+        audio_url = audio_path if audio_path.startswith("http") else (urljoin(ACE_STEP_URL + "/", "v1/audio") + "?path=" + quote(audio_path, safe=""))
         async with httpx.AsyncClient(timeout=90) as client:
             upstream = await client.get(audio_url, headers=ace_headers())
             upstream.raise_for_status()
             content = upstream.content
             media_type = upstream.headers.get("content-type", "audio/mpeg")
         return StreamingResponse(iter([content]), media_type=media_type,
-                                 headers={"Content-Disposition": 'attachment; filename="sae-music-output" '})
+                                 headers={"Content-Disposition": 'attachment; filename="sae-music-output"'})
     except HTTPException:
         raise
     except httpx.HTTPError:
